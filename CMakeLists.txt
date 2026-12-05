@@ -47,6 +47,11 @@ add_executable(db_daemon
 
     src/wal/wal.cpp
 )
+option(GIVE_PERF "Enable performance logging" OFF)
+
+if(GIVE_PERF)
+    target_compile_definitions(db_daemon PRIVATE GIVE_PERF)
+endif()
 
 target_include_directories(db_daemon PRIVATE
     ${COMMON_INCLUDE_DIRS}

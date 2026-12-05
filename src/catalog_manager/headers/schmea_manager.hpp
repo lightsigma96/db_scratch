@@ -2,6 +2,7 @@
 #define SCHMEA_BUILD
 
 #include "../../query_manager/headers/types.hpp"
+#include "../../../client_server_common.hpp"
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
@@ -184,9 +185,12 @@ class schema_manager {
     }
     void iterate_catalog() {
         for (schema_attr &sch : schema_catalog) {
-            std::cout << "Schema : " << sch.schema_name << "\n";
+            char msg[MAX_LOG_SIZE];
+            snprintf(msg, MAX_LOG_SIZE, "Schema : %s", sch.schema_name.c_str());
+            Log(msg, INTERNAL);
             for (tables_attrs &t : sch.tables) {
-                std::cout << "Table : " << t.table_name << "\n";
+                snprintf(msg, MAX_LOG_SIZE, "Table : %s", t.table_name.c_str());
+                Log(msg, INTERNAL);
             }
         }
     }
@@ -194,8 +198,7 @@ class schema_manager {
     ~schema_manager() {
         // write schema here, before closing file
         serialize();
-        std::string message = "\nSCHEMA FILE WRITTEN\n";
-        write(STDOUT_FILENO, message.data(), message.size());
+        Log("SCHEMA FILE WRITTEN", INTERNAL);
         fclose(schmea_file);
         fflush(schmea_file);
     }

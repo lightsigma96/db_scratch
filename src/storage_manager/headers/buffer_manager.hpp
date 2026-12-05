@@ -3,6 +3,7 @@
 
 #include "disk_operator.hpp"
 #include "types.hpp"
+#include "../../../client_server_common.hpp"
 #include <atomic>
 #include <cstdint>
 #include <deque>
@@ -47,7 +48,7 @@ class buffer_pool {
         : frames(buffer_manager_types::buffer_size), table(buffer_manager_types::buffer_size), replacement_check_queue(),
           writers_waiting(0), disk_operator(db_filename, index_filename, wal_filename, buffer_manager_types::page_data_size),
           heap_filepath(db_filename), index_filepath(index_filename) {
-        std::cout << "BUFFER CREATED";
+        Log("BUFFER CREATED", INTERNAL);
     }
 
     [[nodiscard]] buffer_manager_types::Page *page_access(heap_page_types::page_id pid, diskoperator_types::page_type type);
@@ -80,8 +81,7 @@ class buffer_pool {
     void final_write();
 
     ~buffer_pool() {
-        std::string message = "\nHeap Page written\n";
-        write(STDOUT_FILENO, message.data(), message.size());
+        Log("Heap Page written", INTERNAL);
         final_write();
     }
 };

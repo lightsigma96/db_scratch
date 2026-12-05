@@ -1,3 +1,4 @@
+#include "client_server_common.hpp"
 #include "proto/client_server_common.pb.h"
 #include "src/catalog_manager/headers/schmea_manager.hpp"
 #include "src/query_manager/headers/parser.hpp"
@@ -81,6 +82,7 @@ int main() {
     parser::Parser                 parser;
 
     transaction_manager::TransactionManager transaction_manager(sch_ma, parser, buff_pool, access_methods);
+    Log("SERVER STARTED", DEBUG);
 
     while (1) {
         int ready_fds = poll(poll_table, nfds, 16);

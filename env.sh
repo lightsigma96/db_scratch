@@ -45,7 +45,7 @@ tmux new-window \
 tmux new-window \
     -t "$SESSION_NAME" \
     -n "perf" \
-    -c "$HOME/valkey/"
+    -c "$PROJECT"
 
 
 # Return to the main editing window.

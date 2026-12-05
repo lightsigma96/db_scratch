@@ -1,5 +1,6 @@
 #include "headers/planner.hpp"
 #include "../transaction_manager/trasaction_manager.hpp"
+#include "../../client_server_common.hpp"
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -48,10 +49,14 @@ planner::plan_answer planner::select_plan(buffer_manager::buffer_pool &buff_pool
 
     access_methods_types::ScanResult row     = project->next();
     bool                             op_comp = false;
+#ifdef GIVE_PERF
+    auto start = std::chrono::steady_clock::now();
+#endif
+
     while (true) {
         if (row.scan_status == access_methods_types::SUCCESS) {
             matched_rows.push_back(row.scan_result.value());
-            row     = project->next();
+            row = project->next();
             op_comp = row.opration_complete;
         } else if (row.scan_status == access_methods_types::ERR) {
             throw std::runtime_error("SOME ERROR OCCURED WHILE SCANING ROWS");
@@ -60,6 +65,12 @@ planner::plan_answer planner::select_plan(buffer_manager::buffer_pool &buff_pool
         }
     }
 
+#ifdef GIVE_PERF
+    auto end = std::chrono::steady_clock::now();
+    auto ms = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
+    std::string dur = std::to_string(ms);
+    Log(dur.data(), DEBUG);
+#endif
     return {matched_rows, op_comp, {}};
 }
 

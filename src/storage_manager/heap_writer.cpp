@@ -1,4 +1,5 @@
 #include "headers/heap_writer.hpp"
+#include "../../client_server_common.hpp"
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
@@ -20,7 +21,7 @@ heap_page_types::Slot heap_writer::heap_write(char *raw_heap_page, const access_
     std::cout << "\n"; */
 
     if (heap_page->page_header.is_initialized == false) {
-        std::cout << "INITIALIZED PAGE";
+        Log("INITIALIZED PAGE", INTERNAL);
         heap_page->initialize();
     }
     // header fill

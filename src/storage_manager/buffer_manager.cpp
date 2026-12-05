@@ -1,6 +1,7 @@
 #include "headers/buffer_manager.hpp"
 #include "headers/disk_operator.hpp"
 #include "headers/types.hpp"
+#include "../../client_server_common.hpp"
 #include <mutex>
 #include <stdexcept>
 #include <unistd.h>
@@ -117,7 +118,7 @@ buffer_manager_types::Page *buffer_manager::buffer_pool::page_access(heap_page_t
                 replacement_check_queue.push(i);
                 disk_operator.read_page(pid, frames[i].page_data, type);
                 // heap_page_types::HeapPage *hp = reinterpret_cast<heap_page_types::HeapPage *>(frames[i].page_data);
-                std::cout << "\nNew Page Created\n";
+                Log("New Page Created", INTERNAL);
                 return &frames[i];
             }
         }
@@ -146,7 +147,7 @@ void buffer_manager::buffer_pool::un_pin(heap_page_types::page_id pid, diskopera
         throw std::runtime_error("page not found");
     }
     if (frame_idx >= buffer_manager_types::buffer_size) {
-        std::cout << "fault";
+        Log("fault", INTERNAL);
     }
     if (frames[frame_idx].pin_count > 0) {
         frames[frame_idx].pin_count -= 1;
