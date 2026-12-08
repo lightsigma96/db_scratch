@@ -164,6 +164,24 @@ target_link_libraries(parser_test
 
 gtest_discover_tests(parser_test)
 
+add_executable(schema_manager_test
+    tests/schema_manager_test.cpp
+    src/catalog_manager/schema_manager.cpp
+)
+
+target_include_directories(schema_manager_test PRIVATE
+    ${COMMON_INCLUDE_DIRS}
+)
+
+target_compile_features(schema_manager_test PRIVATE cxx_std_17)
+
+target_link_libraries(schema_manager_test
+    PRIVATE
+    GTest::gtest_main
+)
+
+gtest_discover_tests(schema_manager_test)
+
 
 find_package(Threads REQUIRED)
 
