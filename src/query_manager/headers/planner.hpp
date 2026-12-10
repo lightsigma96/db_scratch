@@ -57,12 +57,12 @@ class Seq_scan : public Operator {
     access_methods_types::ScanResult next() override {
         access_methods_types::ScanResult res = heap_scan.scan(data_size_arr, col_types, tid, lock_manager);
         if (res.scan_status == access_methods_types::ERR)
-            return {access_methods_types::ERR, std::nullopt, 0};
+            return {access_methods_types::ERR, std::nullopt};
         if (res.scan_status == access_methods_types::EOP)
-            return {access_methods_types::EOP, std::nullopt, 0};
+            return {access_methods_types::EOP, std::nullopt};
         if (res.scan_status == access_methods_types::EOPs)
-            return {access_methods_types::EOPs, std::nullopt, 0};
-        return {access_methods_types::SUCCESS, res.scan_result.value(), res.opration_complete};
+            return {access_methods_types::EOPs, std::nullopt};
+        return res;
     }
 
     void close() override {
@@ -97,20 +97,18 @@ class Filter : public Operator {
     Operator                  &next_op;
     bool                       have_predicate;
 
-    std::optional<bool> match_sarg(std::optional<access_methods_types::row_t> res_row, size_t row_no) {
-        if (!res_row.has_value())
-            return std::nullopt;
+    std::optional<bool> match_sarg(const access_methods_types::row_t &res_row, size_t row_no) {
         switch (to_match.op) {
             case access_methods_types::EQ:
-                return res_row.value().row[row_no] == to_match.constant;
+                return res_row.row[row_no] == to_match.constant;
             case access_methods_types::GT:
-                return res_row.value().row[row_no] > to_match.constant;
+                return res_row.row[row_no] > to_match.constant;
             case access_methods_types::GTE:
-                return res_row.value().row[row_no] >= to_match.constant;
+                return res_row.row[row_no] >= to_match.constant;
             case access_methods_types::LS:
-                return res_row.value().row[row_no] < to_match.constant;
+                return res_row.row[row_no] < to_match.constant;
             case access_methods_types::LSE:
-                return res_row.value().row[row_no] <= to_match.constant;
+                return res_row.row[row_no] <= to_match.constant;
             default:
                 return false;
         }
@@ -142,11 +140,14 @@ class Filter : public Operator {
         while (true) {
             access_methods_types::ScanResult res_row = next_op.next();
             if (res_row.scan_status == access_methods_types::EOP || res_row.scan_status == access_methods_types::EOPs)
-                return {access_methods_types::EOPs, std::nullopt, 0};
+                return {access_methods_types::EOPs, std::nullopt};
             if (res_row.scan_status == access_methods_types::ERR)
-                return {access_methods_types::ERR, std::nullopt, 0};
+                return {access_methods_types::ERR, std::nullopt};
             if (res_row.scan_result.has_value()) {
-                if (have_predicate && match_sarg(res_row.scan_result, search_column).value())
+                auto *row = std::get_if<access_methods_types::row_t>(&res_row.scan_result.value());
+                if (row == nullptr)
+                    return {access_methods_types::ERR, std::nullopt};
+                if (have_predicate && match_sarg(*row, search_column).value())
                     return res_row;
                 if (!have_predicate)
                     return res_row;
@@ -180,12 +181,15 @@ class Projection : public Operator {
         access_methods_types::row_t      projected_row;
         access_methods_types::ScanResult res_row = next_op.next();
         if (res_row.scan_status == access_methods_types::EOP || res_row.scan_status == access_methods_types::EOPs)
-            return {res_row.scan_status, std::nullopt, 0};
+            return {res_row.scan_status, std::nullopt};
         if (res_row.scan_status == access_methods_types::ERR)
-            return {access_methods_types::ERR, std::nullopt, 0};
+            return {access_methods_types::ERR, std::nullopt};
+        auto *row = std::get_if<access_methods_types::row_t>(&res_row.scan_result.value());
+        if (row == nullptr)
+            return {access_methods_types::ERR, std::nullopt};
         for (const int &idx : original_idx)
-            projected_row.row.push_back(res_row.scan_result.value().row[idx]);
-        return {access_methods_types::SUCCESS, projected_row, true};
+            projected_row.row.push_back(row->row[idx]);
+        return {access_methods_types::SUCCESS, projected_row};
     }
     void close() override {
     }
@@ -219,11 +223,11 @@ class Insert : public Operator {
                 insert::create_entry(buff_pool, am, ast.values[curr_row], data_size_arr, &curr_root, false, wal);
             inserted_rids.push_back(res.rid);
             curr_row++;
-            return {access_methods_types::SUCCESS, inserted_row, true};
+            return {access_methods_types::SUCCESS, inserted_row};
         }
         if (curr_row == static_cast<int>(ast.values.size()))
-            return {access_methods_types::EOP, std::nullopt, true};
-        return {access_methods_types::ERR, std::nullopt, true};
+            return {access_methods_types::EOP, std::nullopt};
+        return {access_methods_types::ERR, std::nullopt};
     }
 
     const std::vector<heap_page_types::RID> &get_inserted_rids() const {
@@ -239,6 +243,10 @@ struct plan_answer {
     bool                                     operation_complete;
     std::vector<heap_page_types::RID>        rids;
 };
+
+plan_answer select_plan(buffer_manager::buffer_pool &buff_pool, access_methods::Access_methods &access_methods,
+                        schema::schema_manager &sch_man, parser_types::SELECT_AST &ast, std::string schema_name, uint8_t &thread_id,
+                        transaction_manager::LockManager &lock_manager);
 
 plan_answer select_plan(buffer_manager::buffer_pool &buff_pool, access_methods::Access_methods &access_methods,
                         schema::schema_manager &sch_man, parser_types::SELECT_AST &ast, std::string schema_name, uint8_t &thread_id,

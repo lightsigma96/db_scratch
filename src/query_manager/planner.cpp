@@ -55,9 +55,11 @@ planner::plan_answer planner::select_plan(buffer_manager::buffer_pool &buff_pool
 
     while (true) {
         if (row.scan_status == access_methods_types::SUCCESS) {
-            matched_rows.push_back(row.scan_result.value());
+            auto *matched_row = std::get_if<access_methods_types::row_t>(&row.scan_result.value());
+            if (matched_row == nullptr)
+                throw std::runtime_error("EXPECTED ROW RESULT FROM SELECT SCAN");
+            matched_rows.push_back(*matched_row);
             row = project->next();
-            op_comp = row.opration_complete;
         } else if (row.scan_status == access_methods_types::ERR) {
             throw std::runtime_error("SOME ERROR OCCURED WHILE SCANING ROWS");
         } else {
@@ -109,9 +111,12 @@ planner::plan_answer planner::insert_plan(buffer_manager::buffer_pool &buff_pool
     bool op_comp = false;
     while (true) {
         if (row.scan_status == access_methods_types::SUCCESS) {
-            inserted_rows.push_back(row.scan_result.value());
+            auto *inserted_row = std::get_if<access_methods_types::row_t>(&row.scan_result.value());
+            if (inserted_row == nullptr)
+                throw std::runtime_error("EXPECTED ROW RESULT FROM INSERT SCAN");
+            inserted_rows.push_back(*inserted_row);
             row     = insert->next();
-            op_comp = row.opration_complete;
+            op_comp = true;
         } else if (row.scan_status == access_methods_types::ERR) {
             throw std::runtime_error("SOME ERROR OCCURED WHILE SCANING ROWS");
         } else {

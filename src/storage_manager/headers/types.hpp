@@ -182,10 +182,12 @@ struct SARG {
 };
 
 enum ScanStatus { SUCCESS, EOP, EOPs, ERR };
+using ScanResultTuple = std::optional<std::variant<row_t, btree_page_types::Node>>;
+
 struct ScanResult {
-    ScanStatus           scan_status;
-    std::optional<row_t> scan_result;
-    bool                 opration_complete;
+    ScanStatus      scan_status;
+    ScanResultTuple scan_result;
+    // bool            opration_complete; // might be redundent
 };
 
 } // namespace access_methods_types

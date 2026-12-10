@@ -30,7 +30,7 @@ access_methods::Access_methods::heap_scan::scan(std::vector<size_t>             
 
         if (heap_page == NULL) {
             buff_pool.un_pin(curr_pid, diskoperator_types::HEAP_PAGE);
-            return {access_methods_types::ScanStatus::ERR, std::nullopt, 0}; // can also return EOPs
+            return {access_methods_types::ScanStatus::ERR, std::nullopt}; // can also return EOPs
         }
 
         if (curr_slot == heap_page->page_header.slot_count) {
@@ -38,7 +38,7 @@ access_methods::Access_methods::heap_scan::scan(std::vector<size_t>             
             curr_pid++; // this should be equal to next pid for that particular
                         // table
             curr_slot = 0;
-            return {access_methods_types::EOP, std::nullopt, 0};
+            return {access_methods_types::EOP, std::nullopt};
         }
 
         // reading individual row
@@ -81,7 +81,7 @@ access_methods::Access_methods::heap_scan::scan(std::vector<size_t>             
         heap_page_types::RID rid = {curr_pid, current_slot};
         lock_manager.AcquireLockFromLockTable(tid, rid);
 
-        return {access_methods_types::ScanStatus::SUCCESS, row, true};
+        return {access_methods_types::ScanStatus::SUCCESS, row};
     }
 }
 
